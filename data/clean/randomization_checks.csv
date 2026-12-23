@@ -1,0 +1,5 @@
+check,control_value,free_delivery_value,p_value,interpretation
+Sample ratio mismatch (expected 50/50),20902,21098,0.33887923920748797,No evidence of sample ratio mismatch
+City distribution balance (chi-square),city counts,city counts,0.49248947810412347,No evidence of city imbalance
+Pre-launch orders per assigned user,3.4141230504257964,3.40757417764717,0.8256813902954209,No evidence of imbalance
+Customer tenure at assignment (days),256.56879724428285,253.61716750402883,0.00884704970919768,Potential baseline imbalance

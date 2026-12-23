@@ -1,0 +1,10 @@
+__pycache__/
+.pytest_cache/
+.streamlit/secrets.toml
+data/raw/
+dataset/orders.csv
+dataset/customers.csv
+dataset/experiment_assignment.csv
+dataset/riders.csv
+dataset/stores.csv
+data/clean/*.tmp

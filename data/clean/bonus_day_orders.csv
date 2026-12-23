@@ -1,0 +1,3 @@
+segment,assigned_users,day_orders_per_user,night_minus_non_night_ci_low,night_minus_non_night_ci_high,descriptive_p_value
+No night order since launch,33032,3.437303221118915,,,
+At least one night order since launch,8968,3.4391168599464765,-0.07030130839524332,0.07552669846383665,0.9602110190431954

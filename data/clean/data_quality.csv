@@ -1,0 +1,11 @@
+issue,count_before,rows_affected,count_after,detected,fix
+UTC timestamp rows,340249,102224,340249,created_at ends in Z; all such rows are legacy_pos,Convert UTC to Asia/Kolkata before duplicate matching and night labels
+Non-canonical city spellings,340249,102359,340249,Raw city differs from trimmed canonical alias mapping,Map aliases to the four store-dimension city names
+Duplicate order rows,340249,3702,336547,"1,133 raw full-row duplicates; 3,702 duplicates after time/city normalization; 3,702 duplicate order_id rows","Normalize time/city first, prove repeated IDs match, retain one app-provenance row"
+Test orders,336547,900,335647,is_test rows: 917 raw / 900 unique after dedup; missing customer keys checked against customer dimension,Exclude is_test rows; do not remove valid orders solely for missing-key status
+Refund rows,335647,10005,325642,"10,128 raw refund rows / 10,005 unique after dedup; negative GMV and -R order ID suffix","Link all refunds to delivered base order, add positive refunded_gmv, exclude refund rows"
+Cancelled orders,325642,8661,316981,"Status counts after dedup: {'DELIVERED': 316981, 'REFUNDED': 10005, 'CANCELLED': 8661}",Exclude cancelled records; answer business questions on delivered orders only
+Promo code/value inconsistencies,336547,0,336547,Unknown codes=0; code with zero discount=0; discount without code=0,Preserve recorded discount/fee amounts; no code is inferred or overwritten
+Null or impossible delivery-time fields,316981,0,316981,"Checked delivered rows for null, zero, or negative delivery durations",No delivered rows had these values; fail the pipeline if this changes
+Impossible delivered-order financial values,316981,0,316981,"Checked GMV, discount, delivery fee, and linked refund ranges",No delivered rows had these values; fail the pipeline if this changes
+Missing customer dimension references,336547,900,336547,Order customer_id absent from customers.csv,Retain only as diagnostic; test flag is the exclusion rule

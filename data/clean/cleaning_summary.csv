@@ -1,0 +1,15 @@
+metric,value
+raw_order_rows,340249
+raw_utc_rows,102224
+duplicate_order_rows_removed,3702
+test_order_rows_removed,900
+raw_test_order_rows,917
+refund_rows_linked,10005
+raw_refund_rows,10128
+cancelled_rows_removed,8661
+clean_delivered_orders,316981
+last_delivered_order_date,2026-11-22
+last_observed_order_date,2026-11-23
+missing_customer_reference_rows,900
+raw_full_row_duplicates,1133
+normalized_full_row_duplicates,3702

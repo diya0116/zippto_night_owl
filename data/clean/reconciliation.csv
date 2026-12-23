@@ -1,0 +1,8 @@
+step,rows
+Raw order rows,340249
+After timestamp/city normalization,340249
+After duplicate order removal,336547
+After test-order removal,335647
+After refund rows separated,325642
+After cancelled rows removed,316981
+Final cleaned delivered orders,316981
