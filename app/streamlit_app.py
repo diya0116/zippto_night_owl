@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TypeVar
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -10,11 +11,13 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
 CLEAN = ROOT / "data" / "clean"
-ACCENT = "#0B6B57"
+ACCENT = "#B36A80"
+BACKGROUND = "#FFF6F8"
 GREY = "#858B88"
 TEXT = "#171A19"
-GRID = "#E6E8E5"
+GRID = "#E8DDE1"
 LAUNCH_DATE = pd.Timestamp("2026-09-28").date()
+FilterValue = TypeVar("FilterValue")
 
 st.set_page_config(
     page_title="Zippto Night Owl",
@@ -28,16 +31,20 @@ st.markdown(
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap');
     html, body, [class*="css"] { font-family: 'Montserrat', sans-serif; color: #171A19; }
+    .stApp { background-color: #FFF6F8; }
     h1, h2, h3, [data-testid="stMetricValue"] { font-family: 'Poppins', sans-serif; }
     [data-testid="stMetric"] { background: transparent; border: 0; box-shadow: none; padding: 0; }
     [data-testid="stMetricLabel"] { color: #747A77; font-size: 0.78rem; }
-    hr { border: 0; border-top: 1px solid #D9DDDA; }
+    [data-testid="stMetricValue"] { font-size: 1.3rem; line-height: 1.35; }
+    [data-testid="stCheckbox"] label,
+    [data-testid="stCheckbox"] label p { font-size: 0.84rem; }
+    hr { border: 0; border-top: 1px solid #E9DEE2; }
     .block-container { padding-top: 2rem; padding-bottom: 3rem; }
     @media (max-width: 900px) {
       [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
       [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { flex: 1 1 48% !important; min-width: 0 !important; }
-      [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) > [data-testid="stColumn"] { flex: 1 1 29% !important; }
-      [data-testid="stMetricValue"] { font-size: clamp(1rem, 4vw, 1.6rem); }
+      [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) > [data-testid="stColumn"] { flex: 1 1 45% !important; }
+      [data-testid="stMetricValue"] { font-size: clamp(0.85rem, 3vw, 1.1rem); }
     }
     @media (max-width: 560px) {
       [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { flex-basis: 100% !important; }
@@ -76,13 +83,52 @@ def chart_layout(fig: go.Figure, height: int = 340) -> go.Figure:
         height=height,
         margin=dict(l=12, r=52, t=16, b=12),
         font=dict(family="Montserrat, sans-serif", size=12, color=TEXT),
-        paper_bgcolor="#FAFAF7",
-        plot_bgcolor="#FAFAF7",
+        paper_bgcolor=BACKGROUND,
+        plot_bgcolor=BACKGROUND,
         legend=dict(orientation="h", y=1.12, x=0),
         xaxis=dict(showgrid=False, linecolor=GRID, zeroline=False),
         yaxis=dict(showgrid=True, gridcolor=GRID, zeroline=False),
     )
     return fig
+
+
+def set_filter_group(all_key: str, option_keys: list[str]) -> None:
+    for key in option_keys:
+        st.session_state[key] = st.session_state[all_key]
+
+
+def sync_filter_group(all_key: str, option_keys: list[str]) -> None:
+    st.session_state[all_key] = all(st.session_state[key] for key in option_keys)
+
+
+def checkbox_filter(
+    label: str,
+    options: list[FilterValue],
+    key_prefix: str,
+    expanded: bool = False,
+) -> list[FilterValue]:
+    all_key = f"filter_{key_prefix}_all"
+    option_keys = [f"filter_{key_prefix}_{option}" for option in options]
+    for key in [all_key, *option_keys]:
+        st.session_state.setdefault(key, True)
+    selected_count = sum(st.session_state.get(key, True) for key in option_keys)
+
+    with st.expander(f"{label} · {selected_count}/{len(options)}", expanded=expanded):
+        st.checkbox(
+            "Select all",
+            key=all_key,
+            on_change=set_filter_group,
+            args=(all_key, option_keys),
+        )
+        for option, key in zip(options, option_keys):
+            st.checkbox(
+                str(option),
+                key=key,
+                on_change=sync_filter_group,
+                args=(all_key, option_keys),
+            )
+
+    return [option for option, key in zip(options, option_keys) if st.session_state[key]]
 
 
 orders, user_frame, _ = load_data()
@@ -96,17 +142,14 @@ st.markdown("---")
 with st.sidebar:
     st.header("Filters")
     city_options = sorted(orders["city"].dropna().unique())
-    selected_cities = st.multiselect("City", city_options, default=city_options)
     band_options = sorted(orders["hour_band"].dropna().unique())
-    selected_bands = st.multiselect("Hour band", band_options, default=band_options)
     week_options = sorted(orders["week_start"].dropna().unique())
-    selected_weeks = st.multiselect(
-        "Week starting", week_options, default=week_options, format_func=str
-    )
     group_options = ["control", "free_delivery"]
-    selected_groups = st.multiselect(
-        "Experiment group", group_options, default=group_options
-    )
+    selected_cities = checkbox_filter("City", city_options, "city", expanded=True)
+    selected_bands = checkbox_filter("Hour band", band_options, "band")
+    selected_weeks = checkbox_filter("Week starting", week_options, "week")
+    selected_groups = checkbox_filter("Experiment group", group_options, "group")
+    st.caption("Select any combination. Use Select all to reset a section.")
 
 filtered = orders.loc[
     orders["city"].isin(selected_cities)
@@ -131,7 +174,7 @@ repeat_rate = (
 )
 on_time_pct = float(filtered["on_time"].mean() * 100) if order_count else 0.0
 with st.container(key="kpi-row"):
-    metrics = st.columns(6)
+    metrics = st.columns([1, 1.7, 0.9, 1.25, 1, 1])
     for column, label, value in [
         (0, "Orders", f"{order_count:,}"),
         (1, "Gross GMV", f"INR {gross_gmv:,.0f}"),
@@ -180,7 +223,7 @@ for period, color in [("day", GREY), ("night", ACCENT)]:
             xanchor="left",
             font=dict(color=color, family="Montserrat, sans-serif"),
         )
-st.plotly_chart(chart_layout(trend, 300), use_container_width=True)
+st.plotly_chart(chart_layout(trend, 300), use_container_width=True, key="order-trend")
 st.markdown("---")
 
 left, right = st.columns(2, gap="large")
@@ -209,7 +252,9 @@ with left:
                 showlegend=True,
             )
         )
-    st.plotly_chart(chart_layout(figure), use_container_width=True)
+    st.plotly_chart(
+        chart_layout(figure), use_container_width=True, key="margin-by-hour"
+    )
 with right:
     st.subheader("Contribution margin by city")
     city_summary = (
@@ -229,7 +274,9 @@ with right:
                 showlegend=True,
             )
         )
-    st.plotly_chart(chart_layout(figure), use_container_width=True)
+    st.plotly_chart(
+        chart_layout(figure), use_container_width=True, key="margin-by-city"
+    )
 st.markdown("---")
 
 st.subheader("Free-delivery lift by week")
@@ -281,7 +328,9 @@ if {"control", "free_delivery"}.issubset(set(selected_groups)):
         )
         figure.add_hline(y=0, line_color=GREY, line_width=1)
         figure.update_yaxes(ticksuffix="%")
-        st.plotly_chart(chart_layout(figure, 300), use_container_width=True)
+        st.plotly_chart(
+            chart_layout(figure, 300), use_container_width=True, key="weekly-lift"
+        )
         if lift_frame["lift_pct"].isna().any():
             st.caption("Lift is omitted for weeks with zero control night orders.")
 else:
