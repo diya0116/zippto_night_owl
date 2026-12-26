@@ -21,7 +21,7 @@ The scripts read source files from `data/raw/` when present, otherwise from the 
 - [One-page CFO memo](report/cfo_memo.md)
 - [Answer table](answers/answer_table.md), with one SQL file per answer in `sql/`
 - [Streamlit dashboard source](app/streamlit_app.py)
-- Dashboard link: deploy this repository to Streamlit Community Cloud; **live URL pending publication/deployment**.
+- Dashboard link: [Live Streamlit dashboard](https://zipptonightowlll.streamlit.app/)
 
 ## Deploy to Streamlit Community Cloud
 
